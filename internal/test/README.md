@@ -29,5 +29,6 @@ signing randomness means 32 zero bytes, as required by Wycheproof.
 
 CI sets this variable and checks out a pinned Wycheproof commit, including
 the vectors in [PR #291](https://github.com/C2SP/wycheproof/pull/291). Update
-the `ref` in `.github/workflows/ci.yml` to advance the vector revision. The
-vectors stay in Wycheproof, and the runner uses the library's minimum Go version.
+the `ref` in `.github/actions/checkout-wycheproof/action.yml` to advance the
+vector revision. The vectors stay in Wycheproof, and the runner uses the
+library's minimum Go version.

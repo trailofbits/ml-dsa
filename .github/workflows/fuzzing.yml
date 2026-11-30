@@ -1,0 +1,37 @@
+# This workflow will run fuzz tests
+# For more information see: https://go.dev/doc/fuzz/
+
+name: Fuzzing
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fuzz:
+    name: Fuzz ML-DSA-${{ matrix.parameter }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        parameter: [44, 65, 87]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.24'
+      - name: Fuzz signing and verification
+        run: go test -fuzz='^FuzzSignAndVerify$' -fuzztime=1m -parallel=2 ./mldsa${{ matrix.parameter }}
