@@ -178,7 +178,7 @@ func (vk *VerifyingKey) VerifyInternal(Mprime, sigma []byte) bool {
 	z_inf := ring.InfinityNormVec(ring.FromSymmetricVec(z))
 
 	bound := (1 << cfg.LogGamma1) - uint32(cfg.Beta)
-	return z_inf <= bound && subtle.ConstantTimeCompare(c_tilde, c_tilde_prime) == 1
+	return z_inf < bound && subtle.ConstantTimeCompare(c_tilde, c_tilde_prime) == 1
 }
 
 // Verify verifies a signature.
