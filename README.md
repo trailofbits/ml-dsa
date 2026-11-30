@@ -37,32 +37,45 @@ ok := pub.Verify(msg, sig)
 
 ## Testing
 
-This project includes fuzzing and mutation testing to ensure the quality and
-robustness of the implementation.
+Run `go test ./...` for the unit and NIST known-answer tests. CI also runs
+Wycheproof's ML-DSA signing, key generation, and verification vectors from a
+pinned checkout. See [the test instructions](internal/test/README.md#wycheproof)
+to run Wycheproof locally.
 
 ### Fuzzing
 
-To run the fuzz tests, use the following commands:
+The fuzz targets exercise signing and verification for each parameter set,
+including messages with empty and non-empty contexts. To fuzz a parameter set
+for one minute, run:
 
-```terminal
-go test -fuzz=FuzzSignAndVerify -fuzztime 60s ./mldsa44
-# Alternatively:
-go test -fuzz=FuzzSignAndVerify -fuzztime 60s ./mldsa65
-go test -fuzz=FuzzSignAndVerify -fuzztime 60s ./mldsa87
+```sh
+go test -fuzz='^FuzzSignAndVerify$' -fuzztime=1m ./mldsa44
+go test -fuzz='^FuzzSignAndVerify$' -fuzztime=1m ./mldsa65
+go test -fuzz='^FuzzSignAndVerify$' -fuzztime=1m ./mldsa87
 ```
 
-This will run the fuzz tests for 60 seconds.
+Seed cases also run as part of `go test ./...`.
 
 ### Mutation Testing
 
-To run the mutation tests, you'll first need to install `go-gremlins`:
+Install the pinned Gremlins release with Go 1.25:
 
-```terminal
-go install github.com/go-gremlins/gremlins@latest
+```sh
+go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
 ```
 
-Then, run the following command:
+Point `WYCHEPROOF_TESTVECTORS` at a Wycheproof checkout, as described above,
+and run all tests for each mutation:
 
-```terminal
-gremlins -v ./...
+```sh
+go clean -testcache
+gremlins unleash --integration --coverpkg=./... --workers=2 --timeout-coefficient=5
 ```
+
+Gremlins reports surviving, uncovered, and timed-out mutations to help identify
+gaps in the test suite. Clearing the test cache gives Gremlins a real baseline
+duration for calculating timeouts. CI uploads its JSON mutation report as an
+artifact; mutation scores are reported without enforcing a threshold. Pull
+requests scan lines changed since their base commit, and pushes to main scan
+lines changed since the previous main revision. Run the Mutation Testing workflow
+manually to scan the full module.
