@@ -16,6 +16,20 @@ jobs:
     steps:
     - uses: actions/checkout@v3
 
+    - name: Check out Wycheproof vectors
+      uses: actions/checkout@v4
+      with:
+        repository: C2SP/wycheproof
+        # Includes the context and norm boundary cases from C2SP/wycheproof#291.
+        ref: 6785171fb7ca3cf114ea8edf16d6bcbc9b364560
+        path: .wycheproof
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /testvectors_v1/mldsa_44_*_test.json
+          /testvectors_v1/mldsa_65_*_test.json
+          /testvectors_v1/mldsa_87_*_test.json
+
     - name: Set up Go
       uses: actions/setup-go@v4
       with:
@@ -25,4 +39,6 @@ jobs:
       run: go build -v ./...
 
     - name: Test
+      env:
+        WYCHEPROOF_TESTVECTORS: ${{ github.workspace }}/.wycheproof/testvectors_v1
       run: go test -v -short ./...

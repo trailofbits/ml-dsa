@@ -32,3 +32,10 @@ if err != nil {
 
 ok := pub.Verify(msg, sig)
 ```
+
+## Testing
+
+Run `go test ./...` for the unit and NIST known-answer tests. CI also runs
+Wycheproof's ML-DSA signing, key generation, and verification vectors from a
+pinned checkout. See [the test instructions](internal/test/README.md#wycheproof)
+to run Wycheproof locally.
