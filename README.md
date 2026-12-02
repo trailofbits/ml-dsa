@@ -46,9 +46,9 @@ to run Wycheproof locally.
 
 ### Fuzzing
 
-The fuzz targets exercise signing and verification for each parameter set,
-including messages with empty and non-empty contexts. To fuzz a parameter set
-for one minute, run:
+The signing fuzz targets exercise all three parameter sets with full-width
+key seeds, empty and non-empty contexts, and altered messages, contexts,
+public keys, and signatures. To fuzz a parameter set for one minute, run:
 
 ```sh
 go test -fuzz='^FuzzSignAndVerify$' -fuzztime=1m ./mldsa44
@@ -57,6 +57,19 @@ go test -fuzz='^FuzzSignAndVerify$' -fuzztime=1m ./mldsa87
 ```
 
 Seed cases also run as part of `go test ./...`.
+
+Additional targets check key import and export, canonical hint encodings,
+bit packing against an independent bit-by-bit oracle, and division against
+Go's quotient and remainder operators:
+
+```sh
+go test -run='^$' -fuzz='^FuzzKeyDecoding$' -fuzztime=1m ./internal/test
+go test -run='^$' -fuzz='^FuzzHintBitUnpack$' -fuzztime=1m ./internal/util
+go test -run='^$' -fuzz='^FuzzDivision$' -fuzztime=1m ./internal/field
+go test -run='^$' -fuzz='^FuzzBitPacking$' -fuzztime=1m ./internal/util
+```
+
+CI runs each fuzz target for one minute on every pull request and push to main.
 
 ### Mutation Testing
 

@@ -6,6 +6,7 @@ package mldsa65_test
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
 	"log"
@@ -52,21 +53,21 @@ func ExamplePublicKey_VerifyWithOptions() {
 }
 
 func FuzzSignAndVerify(f *testing.F) {
-	f.Add(uint64(0), []byte{}, []byte{})
-	f.Add(uint64(1), []byte("Hello, world!"), []byte("context"))
-	f.Add(uint64(2), []byte{0, 255}, bytes.Repeat([]byte{255}, 255))
-	f.Add(uint64(3), []byte{0}, bytes.Repeat([]byte{0}, 256))
+	f.Add([]byte{0}, []byte{}, []byte{})
+	f.Add([]byte{1}, []byte("Hello, world!"), []byte("context"))
+	f.Add(bytes.Repeat([]byte{255}, 32), []byte{0, 255}, bytes.Repeat([]byte{255}, 255))
+	f.Add([]byte{3}, []byte{0}, bytes.Repeat([]byte{0}, 256))
 
-	f.Fuzz(func(t *testing.T, keySeed uint64, msg, ctx []byte) {
-		seed := make([]byte, 32)
-		binary.LittleEndian.PutUint64(seed, keySeed)
-		pub, priv, err := mldsa65.GenerateKeyPair(bytes.NewReader(seed))
+	f.Fuzz(func(t *testing.T, keySeed, msg, ctx []byte) {
+		seed := sha256.Sum256(keySeed)
+		pub, priv, err := mldsa65.GenerateKeyPair(bytes.NewReader(seed[:]))
 		if err != nil {
 			t.Fatalf("generate key pair: %v", err)
 		}
 
 		opts := &options.Options{Context: string(ctx)}
-		sig, err := priv.Sign(bytes.NewReader(make([]byte, 32)), msg, opts)
+		randomness := sha256.Sum256(append(bytes.Clone(keySeed), 0))
+		sig, err := priv.Sign(bytes.NewReader(randomness[:]), msg, opts)
 		if len(ctx) > 255 {
 			if err == nil {
 				t.Fatal("signed with an overlong context")
@@ -83,7 +84,34 @@ func FuzzSignAndVerify(f *testing.F) {
 			t.Fatal("signature failed to verify with default options")
 		}
 
-		sig[0] ^= 1
+		if pub.VerifyWithOptions(append(bytes.Clone(msg), 0), sig, opts) {
+			t.Fatal("signature verified for a different message")
+		}
+		wrongContext := bytes.Clone(ctx)
+		if len(wrongContext) == 0 {
+			wrongContext = []byte{1}
+		} else {
+			wrongContext[0] ^= 1
+		}
+		if pub.VerifyWithOptions(msg, sig, &options.Options{Context: string(wrongContext)}) {
+			t.Fatal("signature verified for a different context")
+		}
+		otherSeed := seed
+		otherSeed[0] ^= 1
+		otherPub, _, err := mldsa65.GenerateKeyPair(bytes.NewReader(otherSeed[:]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if otherPub.VerifyWithOptions(msg, sig, opts) {
+			t.Fatal("signature verified with a different public key")
+		}
+		for _, malformed := range [][]byte{nil, sig[:len(sig)-1], append(bytes.Clone(sig), 0)} {
+			if pub.VerifyWithOptions(msg, malformed, opts) {
+				t.Fatal("signature with an invalid length verified")
+			}
+		}
+		index := int(binary.LittleEndian.Uint16(seed[:2])) % len(sig)
+		sig[index] ^= 1
 		if pub.VerifyWithOptions(msg, sig, opts) {
 			t.Fatal("modified signature verified")
 		}

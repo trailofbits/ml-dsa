@@ -199,34 +199,33 @@ func TestSymmetric(t *testing.T) {
 }
 
 func TestDivConstTime32(t *testing.T) {
-	moduli := []uint32{95232, 261888}
-	x := uint32(1000) // number of sequential values to test; originally set to m
-	for _, m := range moduli {
-		for i := range x {
-			w := i / m
-			y := i % m
-			wp, z := field.DivConstTime32(i, m)
-			assert.Equal(t, y, z)
-			assert.Equal(t, w, wp)
-			wp, z = field.DivBarrett(i, m)
-			assert.Equal(t, y, z)
-			assert.Equal(t, w, wp)
-
-			// Add m to i, expect i
-			w = (i + m) / m
-			wp, z = field.DivConstTime32(i+m, m)
-			assert.Equal(t, y, z)
-			assert.Equal(t, w, wp)
-			wp, z = field.DivBarrett(i+m, m)
-			assert.Equal(t, y, z)
-			assert.Equal(t, w, wp)
-
-			// Test division directly
-			w = (i * m) / m
-			wp, _ = field.DivConstTime32(i*m, m)
-			assert.Equal(t, w, wp)
-			wp, _ = field.DivBarrett(i*m, m)
-			assert.Equal(t, w, wp)
+	for _, d := range []uint32{1, 2, 3, 95232, 261888, 190464, 523776, q, 1 << 31, ^uint32(0)} {
+		for _, n := range []uint32{0, 1, d - 1, d, d + 1, q - 1, q, 1 << 31, ^uint32(0)} {
+			checkDivision(t, n, d)
 		}
 	}
+}
+
+func checkDivision(t *testing.T, n, d uint32) {
+	t.Helper()
+	for _, divide := range []func(uint32, uint32) (uint32, uint32){field.DivConstTime32, field.DivBarrett} {
+		quotient, remainder := divide(n, d)
+		if quotient != n/d || remainder != n%d {
+			t.Fatalf("division of %d by %d = (%d, %d), want (%d, %d)", n, d, quotient, remainder, n/d, n%d)
+		}
+	}
+}
+
+func FuzzDivision(f *testing.F) {
+	for _, d := range []uint32{1, 3, 95232, 261888, 190464, 523776, q, ^uint32(0)} {
+		for _, n := range []uint32{0, d - 1, d, d + 1, q - 1, ^uint32(0)} {
+			f.Add(n, d)
+		}
+	}
+	f.Fuzz(func(t *testing.T, n, d uint32) {
+		if d == 0 {
+			t.Skip()
+		}
+		checkDivision(t, n, d)
+	})
 }
