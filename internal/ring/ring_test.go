@@ -41,6 +41,13 @@ func TestAddSubNegProperties(t *testing.T) {
 	sum := a.Add(b)
 	diff := sum.Sub(b)
 	assert.Equal(t, a.Symmetric(), diff.Symmetric())
+	difference := a.Sub(b)
+	for i := range sum {
+		want := uint32((int64(z1[i]) + int64(z2[i]) + params.Q) % params.Q)
+		assert.Equal(t, want, sum[i].Reduced())
+		want = uint32((int64(z1[i]) - int64(z2[i]) + params.Q) % params.Q)
+		assert.Equal(t, want, difference[i].Reduced())
+	}
 
 	// a + (-a) == 0
 	zero := a.Add(a.Neg())
@@ -50,17 +57,18 @@ func TestAddSubNegProperties(t *testing.T) {
 }
 
 func TestInfinityNorm(t *testing.T) {
-	qHalf := int32(params.Q / 2)
-	var z ring.Rz
-	// include a range of values, with maximum absolute value q/2
-	z[0] = -1
-	z[1] = 0
-	z[2] = 12345
-	z[3] = -6789
-	z[4] = qHalf
-	z[5] = -qHalf
-	a := ring.FromSymmetric(z)
-	assert.Equal(t, uint32(qHalf), a.InfinityNorm())
+	for _, position := range []int{0, 1, 127, 255} {
+		for _, value := range []int32{0, -1, 1, 12345, -6789, params.Q / 2, -params.Q / 2} {
+			var z ring.Rz
+			z[position] = value
+			want := value
+			if want < 0 {
+				want = -want
+			}
+			a := ring.FromSymmetric(z)
+			assert.Equal(t, uint32(want), a.InfinityNorm())
+		}
+	}
 }
 
 func TestPower2RoundRoundTrip(t *testing.T) {

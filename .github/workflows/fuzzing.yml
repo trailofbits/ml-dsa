@@ -35,3 +35,37 @@ jobs:
           go-version: '1.26'
       - name: Fuzz signing and verification
         run: go test -fuzz='^FuzzSignAndVerify$' -fuzztime=1m -parallel=2 ./mldsa${{ matrix.parameter }}
+
+  fuzz-inputs:
+    name: Fuzz ${{ matrix.target.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - name: key decoding
+            package: internal/test
+            function: FuzzKeyDecoding
+          - name: division
+            package: internal/field
+            function: FuzzDivision
+          - name: hint decoding
+            package: internal/util
+            function: FuzzHintBitUnpack
+          - name: bit packing
+            package: internal/util
+            function: FuzzBitPacking
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.26'
+      - name: Fuzz inputs
+        env:
+          FUZZ_FUNCTION: ${{ matrix.target.function }}
+          FUZZ_PACKAGE: ${{ matrix.target.package }}
+        run: go test -run='^$' -fuzz="^${FUZZ_FUNCTION}$" -fuzztime=1m -fuzzminimizetime=2s -parallel=2 "./${FUZZ_PACKAGE}"

@@ -224,11 +224,11 @@ func DivBarrett(numerator, denominator uint32) (uint32, uint32) {
 	case 95232:
 		reciprocal = 193703209779376
 	case 261888:
-		reciprocal = 70368744177664
+		reciprocal = 70437530828864
 	case 190464:
 		reciprocal = 96851604889688
 	case 523776:
-		reciprocal = 35184372088832
+		reciprocal = 35218765414432
 	default:
 		// Fallback to slow division
 		return DivConstTime32(numerator, denominator)

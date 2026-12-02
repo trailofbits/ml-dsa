@@ -26,13 +26,10 @@ func TestPkDecodeEncode(t *testing.T) {
 }
 
 func TestKeyGenError(t *testing.T) {
-	// Call FromSeed with a seed that is too short and too long
-	seed := make([]byte, 31)
-	_, err := FromSeed(params.MLDSA44Cfg, seed)
-	assert.Error(t, err)
-	seed = make([]byte, 33)
-	_, err = FromSeed(params.MLDSA44Cfg, seed)
-	assert.Error(t, err)
+	for _, size := range []int{0, 31, 33} {
+		_, err := FromSeed(params.MLDSA44Cfg, make([]byte, size))
+		assert.Error(t, err)
+	}
 }
 
 func TestKeyGen(t *testing.T) {
