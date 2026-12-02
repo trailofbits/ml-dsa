@@ -8,6 +8,8 @@ This repository implements [FIPS 204](https://nvlpubs.nist.gov/nistpubs/fips/nis
 
 ## Installation
 
+Requires Go 1.26 or later.
+
 ```terminal
 go get https://github.com/trailofbits/ml-dsa
 ```
@@ -58,7 +60,7 @@ Seed cases also run as part of `go test ./...`.
 
 ### Mutation Testing
 
-Install the pinned Gremlins release with Go 1.25:
+Install the pinned Gremlins release with Go 1.26:
 
 ```sh
 go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
